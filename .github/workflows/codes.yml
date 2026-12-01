@@ -2,11 +2,19 @@ name: Codes du jour
 
 on:
   schedule:
-    - cron: "0 11 * * *"   # 11:00 UTC = midi à Paris en hiver (13h en été)
-  workflow_dispatch:            # bouton "Run workflow" pour lancer à la main       # bouton "Run workflow" pour lancer à la main
+    # Heures UTC, réglées pour l'heure d'hiver de Paris (UTC+1). En été, tout est décalé d'1 h.
+    - cron: "7 23 * * *"   # cemantix : bascule à minuit (Paris)
+    - cron: "7 8 * * *"    # cemantle : bascule à 9 h
+    - cron: "7 11 * * *"   # pedantix : bascule à midi
+    - cron: "7 20 * * *"   # pedantle : bascule à 21 h
+  workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
 
 permissions:
   contents: write
+
+concurrency:
+  group: codes
+  cancel-in-progress: false
 
 jobs:
   generate:
@@ -30,5 +38,7 @@ jobs:
           git config user.name "teamantix-bot"
           git config user.email "teamantix-bot@users.noreply.github.com"
           git add codes.json
-          git commit -m "Codes $(date -u +'%F %H:%M')" || echo "Rien à publier"
+          git diff --cached --quiet && { echo "Rien à publier"; exit 0; }
+          git commit -m "Codes $(date -u +'%F %H:%M')"
+          git pull --rebase
           git push
